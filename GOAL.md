@@ -1,0 +1,92 @@
+# Goal: version 1 of the Hello Sense integration
+
+A Home Assistant custom integration, `hello_sense`, that **is** the Sense's backend:
+the Sense talks to it directly, with no orb in between. Built and tested on a
+development machine first; the live Sense stays on its current backend until a
+supervised cut-over.
+
+## Done means (in priority order; each item is useful on its own)
+
+- [ ] **1. Device protocol** in Python, ported from orb (`hello-sense/infrastructure/orb`,
+      Go) with the firmware (hello/kitsune 1.9.2) as ground truth. Test-driven, one
+      behaviour at a time:
+  - [ ] request verification and response signing (AES-128-CBC over SHA1, per-device key)
+  - [ ] clock sync (plain HTTP on port 80, NTP 1900 epoch)
+  - [ ] sensor batch upload, including the reply that carries the next alarm,
+        `batch_size`, `pill_batch_size` and the ring colours
+  - [ ] pill batch upload: per-pill "moved this minute" from the arrival of an
+        encrypted motion packet (no key needed), battery from the hourly heartbeat
+  - [ ] sense state and file manifest reports
+  - [ ] messeji long-poll: play and stop sleep sounds
+  - [ ] device log uploads: gesture (wave, hold) and alarm (ring, dismissed) events
+- [ ] **2. TLS endpoint** (tlslite-ng) on a configurable high port, tested with a client
+      that reproduces the Sense's handshake (single cipher 0xC014, no SNI, no
+      supported_groups, TLS <= 1.2).
+- [ ] **3. Entities and setup**
+  - [ ] config flow: asks only for the AES key; the Sense is recognised from its first
+        signed request
+  - [ ] room sensors: temperature, humidity, light, air quality, sound
+  - [ ] per pill: "moving" binary sensor, "last movement" timestamp, battery; pills are
+        discovered as "Pill <last digits of id>" and can be renamed
+  - [ ] events: gesture (wave, hold) and alarm (ringing, dismissed, finished)
+  - [ ] two alarm slots: time, on/off, sound (one of the ringtones), repeat weekdays
+        (none = once), ring duration (default 2 min); plus a "next alarm" sensor
+  - [ ] sleep sounds: media player (sleep sounds as sources, play/stop, volume) plus a
+        sleep timer in minutes (0 = until stopped)
+  - [ ] two ring-colour selects (lights on / lights off): green, yellow, red, blue
+- [ ] **4. Port-443 splitter**: a small Home Assistant add-on that owns port 443. A
+      connection whose ClientHello exactly matches the Sense's fingerprint goes to the
+      integration; everything else is passed to the existing reverse proxy byte for
+      byte. Tested both ways.
+- [ ] **5. Smoke test**: Home Assistant in a container on the development machine loads
+      the integration, the config flow completes, and a replayed Sense session produces
+      entity states.
+- [ ] **6. README and design record** (DESIGN.md): what was decided below and why.
+
+## Settled design decisions
+
+- No Hello app: orb's app API is not rebuilt. Home Assistant is the only interface.
+- No sleep tracking; presence is "in bed", from the pill. Version 1 exposes raw pill
+  signals ("moving", "last movement"); an "in bed" sensor comes after real data.
+- Scope in: room sensors, pill movement and battery (including a partner pill), gesture
+  and alarm events, alarm slots, sleep sounds, ring colours. Out: firmware updates,
+  decrypting pill motion (needs the pill's key), smart alarm, alarm volume (fixed in
+  firmware).
+- The Sense only ever knows the next alarm; the integration computes it from the two
+  slots and sends it in the upload reply. `ring_time_ack` must change whenever any alarm
+  parameter changes, or the Sense ignores the update.
+- Ring colours are set by Home Assistant; no built-in room-condition logic.
+- One integration (HACS) is the Sense's server. Port 443 belongs to the splitter add-on,
+  not to Home Assistant, because the reverse proxy behind it serves other services too.
+- Clock sync on port 80 goes through the existing reverse proxy as a normal virtual
+  host (`time.hello.is`), since plain HTTP carries the Host header.
+- Pill uploads: set `pill_batch_size` so each packet is uploaded immediately (latency
+  about one minute; the pill sends once a minute at most).
+- License: MIT, crediting the hello-sense project the protocol is ported from.
+
+## Firmware facts to respect (hello/kitsune 1.9.2)
+
+- Sleep sounds arrive only via the messeji long-poll (`PlayAudio`/`StopAudio`), never in
+  the sync response. Without `duration_seconds` a sound plays once; send a large duration
+  for "until stopped". Volume is set per `PlayAudio` only; keep `volume_percent >= 2`.
+- A wave or hold always stops playback and dismisses a ringing alarm.
+- Ring duration is not capped; the ringtone loops, then fades out over 30 s.
+- Gesture and alarm events reach the server only in `/logs` uploads, about 5 s after the
+  event, as `{gesture: wave}`, `{gesture: hold}`, `{alarm: ring}`, `{alarm: dismissed}`.
+- `batch_size` (default 1) and `pill_batch_size` (default 0) are not persisted; send them
+  in every reply. The ring colour is an enum (green, yellow, red, blue), shown briefly on
+  a wave or when the room lights go out.
+
+## Constraints
+
+- Never touch the live path: the current backend, the Sense, DNS, the router, the
+  reverse proxy, the Home Assistant host.
+- Test-driven; tests at the highest level that pins the behaviour; no mocking libraries.
+- This repository will become public: no home details (addresses, domains, device ids,
+  keys, time zone, network gear) in code, tests, docs or commit messages. Use generated
+  fixtures; recorded traffic stays outside the repository.
+- Commit straight to `main`, unsigned. Do not push.
+
+## Progress log
+
+- Repository created; design settled.
