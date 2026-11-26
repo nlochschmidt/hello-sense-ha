@@ -1,0 +1,19 @@
+[project]
+name = "hello-sense-ha"
+version = "0.0.0"
+description = "Home Assistant integration for the Hello Sense"
+requires-python = ">=3.13"
+license = "MIT"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "cryptography>=43",
+    "protobuf>=5",
+    "tlslite-ng>=0.8.0",
+    "grpcio-tools>=1.66",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
