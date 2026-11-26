@@ -12,8 +12,11 @@ dev = [
     "protobuf>=5",
     "tlslite-ng>=0.8.0",
     "grpcio-tools>=1.66",
+    "pytest-homeassistant-custom-component",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

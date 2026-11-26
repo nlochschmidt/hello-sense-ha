@@ -42,7 +42,7 @@ def credentials():
     )
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def edge():
     server = tls_edge_server(MemoryBackend(keys={SENSE: KEY}), credentials(), host="127.0.0.1", port=0)
     server.start()
