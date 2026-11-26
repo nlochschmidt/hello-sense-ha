@@ -38,7 +38,7 @@ supervised cut-over.
       connection whose ClientHello exactly matches the Sense's fingerprint goes to the
       integration; everything else is passed to the existing reverse proxy byte for
       byte. Tested both ways.
-- [ ] **5. Smoke test**: Home Assistant in a container on the development machine loads
+- [x] **5. Smoke test**: Home Assistant in a container on the development machine loads
       the integration, the config flow completes, and a replayed Sense session produces
       entity states.
 - [ ] **6. README and design record** (DESIGN.md): what was decided below and why.
@@ -125,3 +125,9 @@ supervised cut-over.
   its signature algorithms; checked against both real handshakes in the overnight
   capture (kept outside the repository). Image builds and starts; not yet run on the
   Home Assistant host.
+- Item 5 done: `scripts/smoke_test.py` runs Home Assistant 2026.10.4 in Docker with the
+  integration, onboards and sets it up through Home Assistant's API, then plays a
+  Sense session (clock over HTTP, readings, pill and gesture over TLS with the Sense's
+  cipher) and checks the states. Passes. Home Assistant's image already ships
+  protobuf 7.36 (the generated code needs 7.35.1 or later) and installs tlslite-ng
+  from the manifest.
