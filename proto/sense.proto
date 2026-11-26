@@ -114,3 +114,34 @@ message SoundState {
 // The reply to /in/sense/files: an empty manifest asks the Sense to change
 // nothing on its SD card.
 message FileManifest {}
+
+// Commands delivered over the /receive long-poll.
+message CommandBatch {
+  repeated Command commands = 1;
+}
+
+message Command {
+  enum Type {
+    PLAY_SOUND = 0;
+    STOP_SOUND = 1;
+  }
+  optional int64 order = 2;
+  optional int64 command_id = 3;
+  optional Type type = 4;
+  optional PlaySound play = 5;
+  optional StopSound stop = 6;
+}
+
+message PlaySound {
+  optional string file_path = 1;
+  optional uint32 volume_percent = 2;
+  // Omitted, the file plays once; present, it loops until the time is up.
+  optional uint32 duration_seconds = 3;
+  optional uint32 fade_in_seconds = 4;
+  optional uint32 fade_out_seconds = 5;
+  optional uint32 timeout_fade_out_seconds = 6;
+}
+
+message StopSound {
+  optional uint32 fade_out_seconds = 1;
+}

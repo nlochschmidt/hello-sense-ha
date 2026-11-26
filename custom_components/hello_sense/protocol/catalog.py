@@ -29,3 +29,19 @@ def ringtone_path(sound: int) -> str:
     if 15 <= sound <= 18:
         return f"/RINGTONE/ORG00{sound - 14}.raw"
     raise ValueError(f"unknown alarm sound {sound}")
+
+
+# Sleep sound name -> file on the Sense's SD card, in the order the Hello app listed them.
+SLEEP_SOUNDS: dict[str, str] = {
+    "Aura": "/SLPTONES/ST010.RAW",
+    "Nocturne": "/SLPTONES/ST012.RAW",
+    "Morpheus": "/SLPTONES/ST009.RAW",
+    "Horizon": "/SLPTONES/ST011.RAW",
+    "Cosmos": "/SLPTONES/ST002.RAW",
+    "Autumn Wind": "/SLPTONES/ST003.RAW",
+    "Fireside": "/SLPTONES/ST004.RAW",
+    "Rainfall": "/SLPTONES/ST006.RAW",
+    "Forest Creek": "/SLPTONES/ST008.RAW",
+    "Brown Noise": "/SLPTONES/ST001.RAW",
+    "White Noise": "/SLPTONES/ST007.RAW",
+}
