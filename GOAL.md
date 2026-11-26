@@ -22,18 +22,18 @@ supervised cut-over.
 - [x] **2. TLS endpoint** (tlslite-ng) on a configurable high port, tested with a client
       that reproduces the Sense's handshake (single cipher 0xC014, no SNI, no
       supported_groups, TLS <= 1.2).
-- [ ] **3. Entities and setup**
-  - [ ] config flow: asks only for the AES key; the Sense is recognised from its first
+- [x] **3. Entities and setup**
+  - [x] config flow: asks only for the AES key; the Sense is recognised from its first
         signed request
-  - [ ] room sensors: temperature, humidity, light, air quality, sound
-  - [ ] per pill: "moving" binary sensor, "last movement" timestamp, battery; pills are
+  - [x] room sensors: temperature, humidity, light, air quality, sound
+  - [x] per pill: "moving" binary sensor, "last movement" timestamp, battery; pills are
         discovered as "Pill <last digits of id>" and can be renamed
-  - [ ] events: gesture (wave, hold) and alarm (ringing, dismissed, finished)
-  - [ ] two alarm slots: time, on/off, sound (one of the ringtones), repeat weekdays
+  - [x] events: gesture (wave, hold) and alarm (ringing, dismissed, finished)
+  - [x] two alarm slots: time, on/off, sound (one of the ringtones), repeat weekdays
         (none = once), ring duration (default 2 min); plus a "next alarm" sensor
-  - [ ] sleep sounds: media player (sleep sounds as sources, play/stop, volume) plus a
+  - [x] sleep sounds: media player (sleep sounds as sources, play/stop, volume) plus a
         sleep timer in minutes (0 = until stopped)
-  - [ ] two ring-colour selects (lights on / lights off): green, yellow, red, blue
+  - [x] two ring-colour selects (lights on / lights off): green, yellow, red, blue
 - [ ] **4. Port-443 splitter**: a small Home Assistant add-on that owns port 443. A
       connection whose ClientHello exactly matches the Sense's fingerprint goes to the
       integration; everything else is passed to the existing reverse proxy byte for
@@ -111,3 +111,12 @@ supervised cut-over.
 - **Design gap for Niklas:** TLS needs the server certificate and key signed by the CA
   installed on the Sense, so setup must ask for those as well as the AES key (Q15 said
   the key only). Setup will ask for all three until decided otherwise.
+- Item 3 done: config flow (Sense and pill discovery), hub (edge servers, settings in
+  Home Assistant's storage, next-ring timer), and platforms: sensor, binary_sensor,
+  event, time, switch, select, number, media_player. Tested end to end by a fake
+  Sense talking to the running integration over its real port (31 integration tests).
+- Choices made unattended, easy to change: alarm repeat days are 7 switches per slot
+  (Home Assistant has no multi-select entity); a one-off slot switches itself off
+  after ringing; only the newest sleep-sound command waits for a Sense that is not
+  listening; pill state (battery, last movement) starts empty after a restart until
+  the pill next reports.

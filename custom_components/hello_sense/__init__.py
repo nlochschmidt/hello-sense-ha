@@ -8,7 +8,7 @@ from .const import CONF_PILL_ID
 from .hub import SenseHub
 from .pills import pill_tracker
 
-SENSE_PLATFORMS = [Platform.EVENT, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TIME]
+SENSE_PLATFORMS = [Platform.EVENT, Platform.MEDIA_PLAYER, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TIME]
 PILL_PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 

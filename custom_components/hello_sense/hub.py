@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_AES_KEY, CONF_CERTIFICATE, CONF_CLOCK_PORT, CONF_DEVICE_ID, CONF_PRIVATE_KEY, CONF_TLS_PORT
 from .edge.server import EdgeServer
+from .protocol.commands import play_sleep_sound, stop_sleep_sound
 from .edge.tls import TlsCredentials, tls_edge_server
 from .pills import pill_tracker
 from .protocol.alarm import AlarmSlot, Ring, next_ring
@@ -120,6 +121,31 @@ class SenseHub:
 
     def signal(self, topic: str) -> str:
         return f"hello_sense_{self.entry.entry_id}_{topic}"
+
+    # -- sleep sounds, on the event loop ---------------------------------------
+
+    @callback
+    def play_sleep_sound(self) -> None:
+        settings = self.settings
+        self._send(play_sleep_sound(settings.sleep_sound, settings.sleep_volume, settings.sleep_minutes, self._command_id()))
+
+    @callback
+    def stop_sleep_sound(self) -> None:
+        self._send(stop_sleep_sound(self._command_id()))
+
+    def _send(self, command: bytes) -> None:
+        # Only the latest command matters: a Sense that was not listening must
+        # not replay an evening of play and stop when it comes back.
+        while True:
+            try:
+                self._commands.get_nowait()
+            except queue.Empty:
+                break
+        self._commands.put(command)
+
+    @staticmethod
+    def _command_id() -> int:
+        return int(dt_util.utcnow().timestamp() * 1000)
 
     # -- called from the edge's threads -------------------------------------
 
