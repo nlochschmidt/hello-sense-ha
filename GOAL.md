@@ -34,7 +34,7 @@ supervised cut-over.
   - [x] sleep sounds: media player (sleep sounds as sources, play/stop, volume) plus a
         sleep timer in minutes (0 = until stopped)
   - [x] two ring-colour selects (lights on / lights off): green, yellow, red, blue
-- [ ] **4. Port-443 splitter**: a small Home Assistant add-on that owns port 443. A
+- [x] **4. Port-443 splitter**: a small Home Assistant add-on that owns port 443. A
       connection whose ClientHello exactly matches the Sense's fingerprint goes to the
       integration; everything else is passed to the existing reverse proxy byte for
       byte. Tested both ways.
@@ -120,3 +120,8 @@ supervised cut-over.
   after ringing; only the newest sleep-sound command waits for a Sense that is not
   listening; pill state (battery, last movement) starts empty after a restart until
   the pill next reports.
+- Item 4 done: `hello_sense_splitter/` (add-on; the repository doubles as an add-on
+  repository via `repository.yaml`). Exact match on the Sense's ClientHello, including
+  its signature algorithms; checked against both real handshakes in the overnight
+  capture (kept outside the repository). Image builds and starts; not yet run on the
+  Home Assistant host.

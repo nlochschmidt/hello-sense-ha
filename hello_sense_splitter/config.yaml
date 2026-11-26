@@ -1,0 +1,25 @@
+name: Hello Sense splitter
+version: "0.1.0"
+slug: hello_sense_splitter
+description: Shares port 443 between the Hello Sense and your reverse proxy.
+url: https://github.com/nlochschmidt/hello-sense-ha
+arch:
+  - aarch64
+  - amd64
+# Port 443 on the host itself: the Sense connects to it by IP address.
+host_network: true
+init: false
+startup: services
+boot: auto
+options:
+  listen_port: 443
+  sense_host: 127.0.0.1
+  sense_port: 9443
+  proxy_host: 127.0.0.1
+  proxy_port: 8443
+schema:
+  listen_port: port
+  sense_host: str
+  sense_port: port
+  proxy_host: str
+  proxy_port: port
