@@ -41,7 +41,7 @@ supervised cut-over.
 - [x] **5. Smoke test**: Home Assistant in a container on the development machine loads
       the integration, the config flow completes, and a replayed Sense session produces
       entity states.
-- [ ] **6. README and design record** (DESIGN.md): what was decided below and why.
+- [x] **6. README and design record** (DESIGN.md): what was decided below and why.
 
 ## Settled design decisions
 
@@ -131,3 +131,6 @@ supervised cut-over.
   cipher) and checks the states. Passes. Home Assistant's image already ships
   protobuf 7.36 (the generated code needs 7.35.1 or later) and installs tlslite-ng
   from the manifest.
+- Item 6 done: README (what you get, taking over the Sense, network, install), DESIGN.md
+  (facts, choices, open questions), MIT LICENSE including hello-sense's notice for the
+  ported protocol, hacs.json. All items checked.
