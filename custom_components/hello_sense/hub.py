@@ -16,6 +16,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .const import CONF_AES_KEY, CONF_CERTIFICATE, CONF_CLOCK_PORT, CONF_DEVICE_ID, CONF_PRIVATE_KEY, CONF_TLS_PORT
 from .edge.server import EdgeServer
 from .edge.tls import TlsCredentials, tls_edge_server
+from .pills import pill_tracker
 from .protocol.alarm import Ring
 from .protocol.readings import RoomReading
 from .protocol.uploads import DeviceEvent, PillReport, SensorReport, SoundReport
@@ -79,7 +80,7 @@ class SenseHub:
         self._on_loop(self._apply_readings, report)
 
     def pills_received(self, report: PillReport) -> None:
-        self._on_loop(self._know_device, report.device_id)
+        self._on_loop(self._apply_pills, report)
 
     def sound_changed(self, device_id: str, report: SoundReport) -> None:
         self._on_loop(self._apply_sound, device_id, report)
@@ -128,3 +129,8 @@ class SenseHub:
             async_dispatcher_send(self.hass, self.signal("alarm"), "finished")
         self.sound = report
         async_dispatcher_send(self.hass, self.signal("sound"))
+
+    @callback
+    def _apply_pills(self, report: PillReport) -> None:
+        self._know_device(report.device_id)
+        pill_tracker(self.hass).async_sightings(report.sightings)

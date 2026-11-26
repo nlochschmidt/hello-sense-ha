@@ -15,7 +15,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import CONF_PILL_ID
 from .entity import SenseEntity
+from .pill_entity import PillEntity
+from .pills import pill_tracker
 from .protocol.readings import RoomReading
 
 
@@ -65,6 +68,11 @@ ROOM_SENSORS = (
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
+    if CONF_PILL_ID in entry.data:
+        pill_id = entry.data[CONF_PILL_ID]
+        state = pill_tracker(hass).async_add_pill(pill_id)
+        async_add_entities([PillBattery(pill_id, state, "battery"), PillLastMovement(pill_id, state, "last_movement")])
+        return
     hub = entry.runtime_data
     async_add_entities(RoomSensor(hub, description) for description in ROOM_SENSORS)
 
@@ -88,3 +96,22 @@ class RoomSensor(SenseEntity, SensorEntity):
     def native_value(self) -> float | None:
         reading = self.hub.reading
         return None if reading is None else self.entity_description.value(reading)
+
+
+class PillBattery(PillEntity, SensorEntity):
+    _attr_device_class = SensorDeviceClass.BATTERY
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> int | None:
+        return self.pill.battery
+
+
+class PillLastMovement(PillEntity, SensorEntity):
+    _attr_name = "Last movement"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self):
+        return self.pill.last_movement
