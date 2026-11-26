@@ -1,5 +1,6 @@
 """Uploads from the Sense: verified, decoded, and turned into readings."""
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -8,7 +9,7 @@ from google.protobuf.message import Message
 
 from .readings import RoomReading, room_reading
 from .signing import verified_payload
-from .wire.sense_pb2 import FileManifest, PillUpload, SenseState, SensorUpload
+from .wire.sense_pb2 import DeviceLog, FileManifest, PillUpload, SenseState, SensorUpload
 
 _TRAILER_LENGTH = 48
 # A Sense that has not synced its clock reads around 1970; one that was offline
@@ -81,6 +82,15 @@ class SoundReport:
     # The payload to sign and send back: the Sense expects its state echoed.
     reply: bytes
 
+    @property
+    def alarm_finished(self) -> bool:
+        """An alarm rang until its time was up.
+
+        A ring that runs out reports silence naming the ringtone; one dismissed
+        by a gesture reports silence without a file.
+        """
+        return not self.playing and (self.file_path or "").startswith("/RINGTONE/")
+
 
 def sound_report(key_for: KeyLookup, device_id: str, body: bytes) -> SoundReport:
     """Decode what the Sense says it is playing, sent whenever playback starts or stops."""
@@ -98,6 +108,35 @@ def file_report(key_for: KeyLookup, device_id: str, body: bytes) -> bytes:
     """Accept the Sense's list of SD card files; the reply asks for no changes."""
     _verified_from(key_for, device_id, body)
     return FileManifest().SerializeToString()
+
+
+@dataclass(frozen=True)
+class DeviceEvent:
+    kind: str  # "gesture" or "alarm"
+    what: str  # wave, hold; ringing, dismissed
+    at: datetime
+
+
+_EVENTS = {
+    ("gesture", "wave"): ("gesture", "wave"),
+    ("gesture", "hold"): ("gesture", "hold"),
+    ("alarm", "ring"): ("alarm", "ringing"),
+    ("alarm", "dismissed"): ("alarm", "dismissed"),
+}
+_KEY_VALUE = re.compile(r"\{(\w+): ([^}]*)\}")
+
+
+def device_events(key_for: KeyLookup, device_id: str, body: bytes) -> list[DeviceEvent]:
+    """Gestures and alarm moments from a device log upload, in order."""
+    log = DeviceLog.FromString(_verified_from(key_for, device_id, body))
+    if log.kind != DeviceLog.KEY_VALUE:
+        return []
+    at = datetime.fromtimestamp(log.unix_time, UTC)
+    return [
+        DeviceEvent(*_EVENTS[pair], at)
+        for pair in _KEY_VALUE.findall(log.text)
+        if pair in _EVENTS
+    ]
 
 
 def _verified_from(key_for: KeyLookup, device_id: str, body: bytes) -> bytes:

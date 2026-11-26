@@ -145,3 +145,16 @@ message PlaySound {
 message StopSound {
   optional uint32 fade_out_seconds = 1;
 }
+
+// The upload to /logs. Key-value logs carry events such as "{gesture: wave}",
+// several concatenated, about five seconds after the first.
+message DeviceLog {
+  enum Kind {
+    TEXT = 1;
+    KEY_VALUE = 2;
+  }
+  optional int32 unix_time = 1;
+  optional string device_id = 2;
+  optional string text = 3;
+  optional Kind kind = 4;
+}

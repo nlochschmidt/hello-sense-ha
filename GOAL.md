@@ -7,18 +7,18 @@ supervised cut-over.
 
 ## Done means (in priority order; each item is useful on its own)
 
-- [ ] **1. Device protocol** in Python, ported from orb (`hello-sense/infrastructure/orb`,
+- [x] **1. Device protocol** in Python, ported from orb (`hello-sense/infrastructure/orb`,
       Go) with the firmware (hello/kitsune 1.9.2) as ground truth. Test-driven, one
       behaviour at a time:
-  - [ ] request verification and response signing (AES-128-CBC over SHA1, per-device key)
-  - [ ] clock sync (plain HTTP on port 80, NTP 1900 epoch)
-  - [ ] sensor batch upload, including the reply that carries the next alarm,
+  - [x] request verification and response signing (AES-128-CBC over SHA1, per-device key)
+  - [x] clock sync (plain HTTP on port 80, NTP 1900 epoch)
+  - [x] sensor batch upload, including the reply that carries the next alarm,
         `batch_size`, `pill_batch_size` and the ring colours
-  - [ ] pill batch upload: per-pill "moved this minute" from the arrival of an
+  - [x] pill batch upload: per-pill "moved this minute" from the arrival of an
         encrypted motion packet (no key needed), battery from the hourly heartbeat
-  - [ ] sense state and file manifest reports
-  - [ ] messeji long-poll: play and stop sleep sounds
-  - [ ] device log uploads: gesture (wave, hold) and alarm (ring, dismissed) events
+  - [x] sense state and file manifest reports
+  - [x] messeji long-poll: play and stop sleep sounds
+  - [x] device log uploads: gesture (wave, hold) and alarm (ring, dismissed) events
 - [ ] **2. TLS endpoint** (tlslite-ng) on a configurable high port, tested with a client
       that reproduces the Sense's handshake (single cipher 0xC014, no SNI, no
       supported_groups, TLS <= 1.2).
@@ -73,8 +73,8 @@ supervised cut-over.
 - Ring duration is not capped; the ringtone loops, then fades out over 30 s.
 - Gesture and alarm events reach the server only in `/logs` uploads, about 5 s after the
   event, as `{gesture: wave}`, `{gesture: hold}`, `{alarm: ring}`, `{alarm: dismissed}`.
-- `batch_size` (default 1) and `pill_batch_size` (default 0) are not persisted; send them
-  in every reply. The ring colour is an enum (green, yellow, red, blue), shown briefly on
+- `batch_size` (default 1) and `pill_batch_size` (default 0) are not persisted, and their
+  defaults already upload every minute and every pill packet at once, so they are not sent. The ring colour is an enum (green, yellow, red, blue), shown briefly on
   a wave or when the room lights go out.
 
 ## Constraints
@@ -90,3 +90,11 @@ supervised cut-over.
 ## Progress log
 
 - Repository created; design settled.
+- Item 1 done: `protocol/` (signing, clock, uploads, alarm, instructions, commands,
+  catalog, readings) with 59 tests. The wire format is described from scratch in
+  `proto/sense.proto` (only the fields used, our names) rather than copying Hello's
+  unlicensed `.proto` files. **Decision for Niklas:** keep it that way, or vendor
+  Hello's files with a NOTICE as hello-sense does.
+- Ring acknowledgement includes a revision number, because a cancel leaves the
+  Sense's stored acknowledgement in place: re-enabling the same alarm would
+  otherwise be ignored.
