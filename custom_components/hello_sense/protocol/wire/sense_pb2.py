@@ -24,13 +24,23 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bsense.proto\x12\x0bhello_sense\"S\n\x0b\x43lockPacket\x12\x11\n\treference\x18\x01 \x01(\x03\x12\x0e\n\x06origin\x18\x02 \x01(\x03\x12\x0f\n\x07receive\x18\x03 \x01(\x03\x12\x10\n\x08transmit\x18\x04 \x01(\x03')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bsense.proto\x12\x0bhello_sense\"S\n\x0b\x43lockPacket\x12\x11\n\treference\x18\x01 \x01(\x03\x12\x0e\n\x06origin\x18\x02 \x01(\x03\x12\x0f\n\x07receive\x18\x03 \x01(\x03\x12\x10\n\x08transmit\x18\x04 \x01(\x03\"\xf8\x01\n\x12\x44\x65viceInstructions\x12,\n\x05\x61larm\x18\x06 \x01(\x0b\x32\x1d.hello_sense.AlarmInstruction\x12\x36\n\x15ring_colour_lights_on\x18\x0c \x01(\x0e\x32\x17.hello_sense.RingColour\x12\x30\n\raudio_capture\x18\x0f \x01(\x0b\x32\x19.hello_sense.AudioCapture\x12\x11\n\talarm_ack\x18\x18 \x01(\t\x12\x37\n\x16ring_colour_lights_off\x18\x19 \x01(\x0e\x32\x17.hello_sense.RingColour\"\xa0\x01\n\x10\x41larmInstruction\x12\x12\n\nstart_time\x18\x01 \x01(\r\x12\x10\n\x08\x65nd_time\x18\x02 \x01(\r\x12\x13\n\x0bringtone_id\x18\x03 \x01(\x05\x12\x1b\n\x13ring_offset_seconds\x18\x04 \x01(\x05\x12\x1d\n\x15ring_duration_seconds\x18\x05 \x01(\x05\x12\x15\n\rringtone_path\x18\x06 \x01(\t\"\\\n\x0c\x41udioCapture\x12\x31\n\x07\x63\x61pture\x18\x08 \x01(\x0e\x32 .hello_sense.AudioCapture.Action\"\x19\n\x06\x41\x63tion\x12\x07\n\x03OFF\x10\x00\x12\x06\n\x02ON\x10\x01*6\n\nRingColour\x12\t\n\x05GREEN\x10\x01\x12\n\n\x06YELLOW\x10\x02\x12\x07\n\x03RED\x10\x03\x12\x08\n\x04\x42LUE\x10\x04')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'sense_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
+  _globals['_RINGCOLOUR']._serialized_start=621
+  _globals['_RINGCOLOUR']._serialized_end=675
   _globals['_CLOCKPACKET']._serialized_start=28
   _globals['_CLOCKPACKET']._serialized_end=111
+  _globals['_DEVICEINSTRUCTIONS']._serialized_start=114
+  _globals['_DEVICEINSTRUCTIONS']._serialized_end=362
+  _globals['_ALARMINSTRUCTION']._serialized_start=365
+  _globals['_ALARMINSTRUCTION']._serialized_end=525
+  _globals['_AUDIOCAPTURE']._serialized_start=527
+  _globals['_AUDIOCAPTURE']._serialized_end=619
+  _globals['_AUDIOCAPTURE_ACTION']._serialized_start=594
+  _globals['_AUDIOCAPTURE_ACTION']._serialized_end=619
 # @@protoc_insertion_point(module_scope)

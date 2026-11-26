@@ -13,3 +13,42 @@ message ClockPacket {
   optional int64 receive = 3;
   optional int64 transmit = 4;
 }
+
+// What the server tells the Sense in reply to each upload.
+message DeviceInstructions {
+  optional AlarmInstruction alarm = 6;
+  optional RingColour ring_colour_lights_on = 12;
+  optional AudioCapture audio_capture = 15;
+  // Changes whenever anything about the alarm changes; the Sense ignores an
+  // alarm whose acknowledgement it already holds. At most 29 characters.
+  optional string alarm_ack = 24;
+  optional RingColour ring_colour_lights_off = 25;
+}
+
+message AlarmInstruction {
+  optional uint32 start_time = 1;
+  optional uint32 end_time = 2;
+  optional int32 ringtone_id = 3;
+  // Seconds until the ring; -1 cancels any alarm the Sense holds.
+  optional int32 ring_offset_seconds = 4;
+  optional int32 ring_duration_seconds = 5;
+  // At most 23 characters.
+  optional string ringtone_path = 6;
+}
+
+// The colour the light ring shows on a wave or when the room lights go out.
+enum RingColour {
+  GREEN = 1;
+  YELLOW = 2;
+  RED = 3;
+  BLUE = 4;
+}
+
+// The Sense only records sound while told to, and forgets on reboot.
+message AudioCapture {
+  enum Action {
+    OFF = 0;
+    ON = 1;
+  }
+  optional Action capture = 8;
+}
