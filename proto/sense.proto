@@ -97,3 +97,20 @@ message PillUpload {
   repeated PillPacket packets = 1;
   optional string device_id = 2;
 }
+
+// The upload to /in/sense/state, sent whenever playback starts or stops.
+message SenseState {
+  optional string sense_id = 1;
+  optional SoundState sound = 2;
+}
+
+message SoundState {
+  optional bool playing = 1;
+  optional uint32 duration_seconds = 2;
+  optional string file_path = 3;
+  optional uint32 volume_percent = 4;
+}
+
+// The reply to /in/sense/files: an empty manifest asks the Sense to change
+// nothing on its SD card.
+message FileManifest {}
