@@ -76,3 +76,24 @@ message SensorUpload {
   optional int32 firmware_version = 3;
   optional int32 uptime_seconds = 4;
 }
+
+// One packet a pill sent, as relayed by the Sense.
+message PillPacket {
+  optional string pill_id = 1;
+  // Present on the hourly heartbeat.
+  optional int32 battery_percent = 2;
+  optional int32 uptime_seconds = 3;
+  // Present when the pill moved during the minute; encrypted with the pill's
+  // own key, which only the pill and the original factory knew.
+  optional bytes encrypted_motion = 4;
+  // Seconds since 1970, from the Sense's clock when it received the packet.
+  optional uint64 received_at = 6;
+  optional int32 signal_strength = 7;
+  optional int32 firmware_build = 8;
+}
+
+// The upload to /in/pill.
+message PillUpload {
+  repeated PillPacket packets = 1;
+  optional string device_id = 2;
+}
