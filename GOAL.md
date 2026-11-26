@@ -19,7 +19,7 @@ supervised cut-over.
   - [x] sense state and file manifest reports
   - [x] messeji long-poll: play and stop sleep sounds
   - [x] device log uploads: gesture (wave, hold) and alarm (ring, dismissed) events
-- [ ] **2. TLS endpoint** (tlslite-ng) on a configurable high port, tested with a client
+- [x] **2. TLS endpoint** (tlslite-ng) on a configurable high port, tested with a client
       that reproduces the Sense's handshake (single cipher 0xC014, no SNI, no
       supported_groups, TLS <= 1.2).
 - [ ] **3. Entities and setup**
@@ -105,3 +105,9 @@ supervised cut-over.
 - Ring acknowledgement includes a revision number, because a cancel leaves the
   Sense's stored acknowledgement in place: re-enabling the same alarm would
   otherwise be ignored.
+- Item 2 done: `edge/` (HTTP routing, TLS with tlslite-ng, backend interface) with
+  tests over real sockets, including the Sense's exact ClientHello. Found and fixed: a
+  reading without humidity crashed the dew-point maths and dropped the connection.
+- **Design gap for Niklas:** TLS needs the server certificate and key signed by the CA
+  installed on the Sense, so setup must ask for those as well as the AES key (Q15 said
+  the key only). Setup will ask for all three until decided otherwise.
