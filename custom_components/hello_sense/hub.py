@@ -31,6 +31,7 @@ class SenseHub:
         self._key = bytes.fromhex(entry.data[CONF_AES_KEY])
         self.device_id: str | None = entry.data.get(CONF_DEVICE_ID)
         self.reading: RoomReading | None = None
+        self.sound: SoundReport | None = None
         self._commands: queue.Queue[bytes] = queue.Queue()
         self._servers: list[EdgeServer] = []
 
@@ -81,10 +82,10 @@ class SenseHub:
         self._on_loop(self._know_device, report.device_id)
 
     def sound_changed(self, device_id: str, report: SoundReport) -> None:
-        self._on_loop(self._know_device, device_id)
+        self._on_loop(self._apply_sound, device_id, report)
 
     def events_received(self, device_id: str, events: list[DeviceEvent]) -> None:
-        self._on_loop(self._know_device, device_id)
+        self._on_loop(self._apply_events, device_id, events)
 
     def instructions_for(self, device_id: str, now: datetime) -> tuple[Ring | None, int, tuple[int, int]]:
         return None, 0, (RingColour.GREEN, RingColour.GREEN)
@@ -113,3 +114,17 @@ class SenseHub:
         if report.readings:
             self.reading = max(report.readings, key=lambda r: r.at)
             async_dispatcher_send(self.hass, self.signal("reading"))
+
+    @callback
+    def _apply_events(self, device_id: str, events: list[DeviceEvent]) -> None:
+        self._know_device(device_id)
+        for event in events:
+            async_dispatcher_send(self.hass, self.signal(event.kind), event.what)
+
+    @callback
+    def _apply_sound(self, device_id: str, report: SoundReport) -> None:
+        self._know_device(device_id)
+        if report.alarm_finished:
+            async_dispatcher_send(self.hass, self.signal("alarm"), "finished")
+        self.sound = report
+        async_dispatcher_send(self.hass, self.signal("sound"))

@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_PILL_ID
 from .hub import SenseHub
 
-SENSE_PLATFORMS = [Platform.SENSOR]
+SENSE_PLATFORMS = [Platform.EVENT, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
