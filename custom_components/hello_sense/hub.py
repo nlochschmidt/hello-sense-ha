@@ -7,20 +7,24 @@ is handed to the event loop.
 import logging
 import queue
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_AES_KEY, CONF_CERTIFICATE, CONF_CLOCK_PORT, CONF_DEVICE_ID, CONF_PRIVATE_KEY, CONF_TLS_PORT
 from .edge.server import EdgeServer
 from .edge.tls import TlsCredentials, tls_edge_server
 from .pills import pill_tracker
-from .protocol.alarm import Ring
+from .protocol.alarm import AlarmSlot, Ring, next_ring
 from .protocol.readings import RoomReading
 from .protocol.uploads import DeviceEvent, PillReport, SensorReport, SoundReport
-from .protocol.wire.sense_pb2 import RingColour
+from .settings import COLOURS, Settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,14 +39,62 @@ class SenseHub:
         self.sound: SoundReport | None = None
         self._commands: queue.Queue[bytes] = queue.Queue()
         self._servers: list[EdgeServer] = []
+        self._store: Store[dict] = Store(hass, 1, f"hello_sense.{entry.entry_id}")
+        self.settings = Settings()
+        self.next_ring: Ring | None = None
+        self._ring_timer: Callable[[], None] | None = None
+        # Read by the edge's threads; replaced whole, never mutated.
+        self._alarm_view: tuple[tuple[AlarmSlot, ...], int, tuple[int, int]] = ((), 0, (1, 1))
 
     # -- lifecycle ---------------------------------------------------------
 
     async def async_start(self) -> None:
+        if stored := await self._store.async_load():
+            self.settings = Settings.from_dict(stored)
+        self._settings_changed()
         await self.hass.async_add_executor_job(self._start_servers)
 
     async def async_stop(self) -> None:
+        if self._ring_timer:
+            self._ring_timer()
         await self.hass.async_add_executor_job(self._stop_servers)
+
+    # -- settings, on the event loop ------------------------------------------
+
+    async def async_update_slot(self, index: int, **changes) -> None:
+        self.settings.slots[index] = replace(self.settings.slots[index], **changes)
+        self.settings.revision += 1
+        await self._async_save()
+
+    async def async_update(self, **changes) -> None:
+        self.settings = replace(self.settings, **changes)
+        await self._async_save()
+
+    async def _async_save(self) -> None:
+        await self._store.async_save(self.settings.as_dict())
+        self._settings_changed()
+
+    @callback
+    def _settings_changed(self) -> None:
+        settings = self.settings
+        lights_on, lights_off = (COLOURS[name] for name in settings.colours)
+        self._alarm_view = (tuple(slot.as_alarm_slot() for slot in settings.slots), settings.revision, (lights_on, lights_off))
+        self.next_ring = next_ring(self._alarm_view[0], dt_util.utcnow(), dt_util.get_default_time_zone())
+        if self._ring_timer:
+            self._ring_timer()
+            self._ring_timer = None
+        if self.next_ring:
+            self._ring_timer = async_track_point_in_utc_time(self.hass, self._rang, self.next_ring.at)
+        async_dispatcher_send(self.hass, self.signal("settings"))
+
+    @callback
+    def _rang(self, _now) -> None:
+        self._ring_timer = None
+        ring = self.next_ring
+        if ring and not self.settings.slots[ring.slot].weekdays:
+            self.hass.async_create_task(self.async_update_slot(ring.slot, enabled=False))
+        else:
+            self._settings_changed()
 
     def _start_servers(self) -> None:
         data = self.entry.data
@@ -89,7 +141,8 @@ class SenseHub:
         self._on_loop(self._apply_events, device_id, events)
 
     def instructions_for(self, device_id: str, now: datetime) -> tuple[Ring | None, int, tuple[int, int]]:
-        return None, 0, (RingColour.GREEN, RingColour.GREEN)
+        slots, revision, colours = self._alarm_view
+        return next_ring(slots, now, dt_util.get_default_time_zone()), revision, colours
 
     def next_command(self, device_id: str, timeout: float) -> bytes | None:
         try:

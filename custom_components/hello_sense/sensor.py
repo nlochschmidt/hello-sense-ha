@@ -16,7 +16,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_PILL_ID
-from .entity import SenseEntity
+from .entity import SenseEntity, SettingEntity
 from .pill_entity import PillEntity
 from .pills import pill_tracker
 from .protocol.readings import RoomReading
@@ -74,7 +74,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
         async_add_entities([PillBattery(pill_id, state, "battery"), PillLastMovement(pill_id, state, "last_movement")])
         return
     hub = entry.runtime_data
-    async_add_entities(RoomSensor(hub, description) for description in ROOM_SENSORS)
+    async_add_entities([*(RoomSensor(hub, description) for description in ROOM_SENSORS), NextAlarm(hub, "next_alarm")])
 
 
 class RoomSensor(SenseEntity, SensorEntity):
@@ -115,3 +115,19 @@ class PillLastMovement(PillEntity, SensorEntity):
     @property
     def native_value(self):
         return self.pill.last_movement
+
+
+class NextAlarm(SettingEntity, SensorEntity):
+    _attr_name = "Next alarm"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:alarm"
+
+    @property
+    def native_value(self):
+        ring = self.hub.next_ring
+        return None if ring is None else ring.at
+
+    @property
+    def extra_state_attributes(self):
+        ring = self.hub.next_ring
+        return {} if ring is None else {"slot": ring.slot + 1}
