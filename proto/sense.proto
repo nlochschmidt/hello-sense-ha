@@ -1,0 +1,15 @@
+// The Sense's wire format, described from what the device sends and accepts,
+// for interoperability. Only the fields this integration uses are listed; the
+// field numbers are the device's, the names are ours.
+syntax = "proto2";
+
+package hello_sense;
+
+// Clock sync, both directions. Timestamps are NTP fixed point: seconds since
+// 1900 in the high 32 bits, fraction in the low 32.
+message ClockPacket {
+  optional int64 reference = 1;
+  optional int64 origin = 2;
+  optional int64 receive = 3;
+  optional int64 transmit = 4;
+}
