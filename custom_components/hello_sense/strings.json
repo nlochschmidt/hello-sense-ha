@@ -1,0 +1,30 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Set up a Hello Sense",
+        "description": "The key and certificate come from taking over the Sense (see the hello-sense project): its AES key, and the server certificate and private key signed by the CA installed on it.",
+        "data": {
+          "aes_key": "AES key (32 hex characters)",
+          "certificate": "Server certificate (PEM)",
+          "private_key": "Server private key (PEM)",
+          "tls_port": "Port for the Sense's HTTPS traffic",
+          "clock_port": "Port for the Sense's clock sync (plain HTTP)"
+        }
+      },
+      "confirm_pill": {
+        "title": "Add {name}?",
+        "description": "Your Sense relayed a Sleep Pill it has not shown before. Add it to see when it moves and its battery level. You can rename it afterwards."
+      }
+    },
+    "error": {
+      "invalid_key": "The key must be 32 hexadecimal characters.",
+      "invalid_certificate": "The certificate is not a readable PEM certificate.",
+      "invalid_private_key": "The private key is not a readable PEM key."
+    },
+    "abort": {
+      "already_configured": "Already set up."
+    }
+  }
+}

@@ -25,6 +25,19 @@ class TlsCredentials:
     private_key_pem: str
 
 
+def credentials_problem(credentials: TlsCredentials) -> str | None:
+    """Which part of the credentials cannot be used, or None."""
+    try:
+        X509().parse(credentials.certificate_pem)
+    except Exception:
+        return "certificate"
+    try:
+        parsePEMKey(credentials.private_key_pem, private=True)
+    except Exception:
+        return "private_key"
+    return None
+
+
 def tls_edge_server(backend: SenseBackend, credentials: TlsCredentials, host: str, port: int, poll_seconds: float = 10.0) -> EdgeServer:
     certificate = X509()
     certificate.parse(credentials.certificate_pem)
