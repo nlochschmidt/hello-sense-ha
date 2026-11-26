@@ -52,3 +52,27 @@ message AudioCapture {
   }
   optional Action capture = 8;
 }
+
+// One minute of room readings, in the sensors' own units.
+message RoomSample {
+  optional int32 unix_time = 1;
+  optional int32 light = 2;
+  // Hundredths of a degree Celsius, measured on the (warm) board.
+  optional int32 temperature = 3;
+  // Hundredths of a percent, at the board's temperature.
+  optional int32 humidity = 4;
+  optional int32 dust = 5;
+  optional int32 sound_disturbances = 18;
+  // Sound energies are 1024ths of a decibel.
+  optional int32 sound_peak_disturbance = 19;
+  optional int32 sound_peak_background = 20;
+  optional int32 sound_peak = 21;
+}
+
+// The per-minute upload to /in/sense/batch.
+message SensorUpload {
+  repeated RoomSample samples = 1;
+  optional string device_id = 2;
+  optional int32 firmware_version = 3;
+  optional int32 uptime_seconds = 4;
+}
