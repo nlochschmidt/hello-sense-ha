@@ -21,23 +21,32 @@ _REPORTED_NOISE_FLOOR_DB = 25.0
 @dataclass(frozen=True)
 class RoomReading:
     at: datetime
-    temperature: float  # degrees Celsius
-    humidity: float  # percent
-    illuminance: float  # lux
-    particulates: float  # micrograms per cubic metre, uncalibrated
-    sound: float  # decibels, the minute's peak
+    # None where the Sense did not report the sensor that minute.
+    temperature: float | None  # degrees Celsius
+    humidity: float | None  # percent
+    illuminance: float | None  # lux
+    particulates: float | None  # micrograms per cubic metre, uncalibrated
+    sound: float | None  # decibels, the minute's peak
     sound_disturbances: int
 
 
 def room_reading(sample: RoomSample) -> RoomReading:
-    board_temperature = sample.temperature / 100
+    def reported(field: str) -> bool:
+        return sample.HasField(field)
+
+    board_temperature = sample.temperature / 100 if reported("temperature") else None
+    sound = sample.sound_peak or sample.sound_peak_disturbance
     return RoomReading(
         at=datetime.fromtimestamp(sample.unix_time, UTC).replace(second=0),
-        temperature=board_temperature - _BOARD_WARMTH,
-        humidity=_humidity_in_room(board_temperature, sample.humidity / 100),
-        illuminance=_lux(sample.light),
-        particulates=_particulates(sample.dust),
-        sound=_sound(sample.sound_peak or sample.sound_peak_disturbance),
+        temperature=None if board_temperature is None else board_temperature - _BOARD_WARMTH,
+        humidity=(
+            _humidity_in_room(board_temperature, sample.humidity / 100)
+            if board_temperature is not None and sample.humidity > 0
+            else None
+        ),
+        illuminance=_lux(sample.light) if reported("light") else None,
+        particulates=_particulates(sample.dust) if reported("dust") else None,
+        sound=_sound(sound) if sound else None,
         sound_disturbances=sample.sound_disturbances,
     )
 

@@ -64,3 +64,10 @@ def test_rejects_an_unknown_sense():
 def test_rejects_an_upload_not_signed_with_the_sense_key():
     with pytest.raises(InvalidSignature):
         sensor_upload(keys, upload(sample(), key=bytes(16)), NOW)
+
+
+def test_a_reading_missing_a_sensor_leaves_only_that_value_unknown():
+    partial = RoomSample(unix_time=int((NOW - timedelta(seconds=25)).timestamp()), temperature=2297)
+    (reading,) = sensor_upload(keys, upload(partial), NOW).readings
+    assert reading.temperature == pytest.approx(19.08)
+    assert (reading.humidity, reading.illuminance, reading.particulates, reading.sound) == (None, None, None, None)

@@ -77,6 +77,13 @@ supervised cut-over.
   defaults already upload every minute and every pill packet at once, so they are not sent. The ring colour is an enum (green, yellow, red, blue), shown briefly on
   a wave or when the room lights go out.
 
+- The Sense's ClientHello (observed on build 4513): record and client version TLS 1.2,
+  empty session id, cipher suites exactly `[0xC014]`, null compression, and exactly one
+  extension, `signature_algorithms` (`0x000d`) listing `0201 0202 0203 0401 0403`. No SNI,
+  no `supported_groups`, no `ec_point_formats`. This is the splitter's fingerprint.
+- Replies must be written in a single write: the Sense reads one `recv()`, so headers and
+  body in separate TLS records fail signature validation. HTTP/1.1 keep-alive is required.
+
 ## Constraints
 
 - Never touch the live path: the current backend, the Sense, DNS, the router, the
