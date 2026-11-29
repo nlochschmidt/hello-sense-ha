@@ -44,25 +44,35 @@ port 80), `sense-in.hello.is` and `messeji.hello.is` (HTTPS on port 443).
 1. **DNS:** make your router or DNS filter resolve those names to your Home Assistant
    host (local DNS records or rewrites). `hello.is` is still a registered domain, so
    keep the records permanent.
-2. **Port 443:** the Sense's TLS handshake is too old for a normal reverse proxy and
-   carries no hostname. If nothing else uses 443 on the host, give the integration
-   port 443 directly. If a reverse proxy does, install the **Hello Sense splitter**
-   add-on from this repository: it recognises the Sense's handshake exactly and
-   passes every other connection to your proxy, moved to another port.
-3. **Port 80:** point `time.hello.is` at the integration's clock port, either directly
-   or through your reverse proxy as an ordinary HTTP host (plain HTTP carries the
-   Host header).
-4. If the Sense is on a separate network, allow it to reach those ports.
+2. **Ports 443 and 80:** the Sense connects to 443 and 80, while the integration
+   listens on its own TLS and clock ports (9443 and 9080 by default). The Sense's TLS
+   handshake is too old for a normal reverse proxy and carries no hostname. Pick one:
+   - **Router redirect**, if your router can do destination NAT: give the Sense a
+     fixed address and add two rules that match only that address, TCP to the Home
+     Assistant host's port 443 → the TLS port, and port 80 → the clock port. The rules
+     must apply to traffic from the Sense's own network, not only from the internet.
+     Nothing on the host changes, and your reverse proxy keeps 443 and 80.
+   - **Ports straight to the integration**, if nothing else on the host uses 443 and
+     80: set the integration's ports to 443 and 80.
+   - **Splitter and reverse proxy**, if a reverse proxy holds 443 and your router
+     cannot redirect: install the **Hello Sense splitter** add-on from this
+     repository. It recognises the Sense's handshake exactly and passes every other
+     connection to your proxy, moved to another port; read its known limitations
+     first. Then add `time.hello.is` to the proxy as an ordinary HTTP host that
+     forwards to the clock port (plain HTTP carries the Host header).
+3. If the Sense is on a separate network, allow it to reach the integration's ports
+   (after a router redirect, the ports it is redirected to).
 
 ## Install
 
 This repository is both a HACS integration and a Home Assistant add-on repository.
 
-- **Integration:** add this repository to HACS as a custom repository (category
-  Integration), install *Hello Sense*, restart Home Assistant. Or copy
-  `custom_components/hello_sense` into your configuration's `custom_components`.
-- **Splitter add-on (optional):** Settings → Add-ons → Add-on store → Repositories, add
-  this repository's URL, then install *Hello Sense splitter*.
+- **Integration:** on Home Assistant 2026.11 or later, Settings → Marketplace → *Add
+  from link*, enter this repository, install *Hello Sense*, restart Home Assistant.
+  Before 2026.11, add it to HACS as a custom repository (category Integration). Or
+  copy `custom_components/hello_sense` into your configuration's `custom_components`.
+- **Splitter add-on (only if you need it, see Network):** in the add-on store's
+  repositories dialog, add this repository's URL, then install *Hello Sense splitter*.
 
 Then add the integration (Settings → Devices & services → Add integration → Hello
 Sense) and enter the AES key, the server certificate, its private key, and the two
