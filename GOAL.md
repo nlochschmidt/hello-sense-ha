@@ -102,6 +102,7 @@ supervised cut-over.
   `proto/sense.proto` (only the fields used, our names) rather than copying Hello's
   unlicensed `.proto` files. **Decision for Niklas:** keep it that way, or vendor
   Hello's files with a NOTICE as hello-sense does.
+  **Decided (2026-11-29):** keep ours; Hello's files carry no licence.
 - Ring acknowledgement includes a revision number, because a cancel leaves the
   Sense's stored acknowledgement in place: re-enabling the same alarm would
   otherwise be ignored.
