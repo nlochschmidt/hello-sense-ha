@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The Sense: a white lattice orb on a flat base, lit mint from inside. -->
+  <defs>
+    <clipPath id="orb"><path d="M 132.4 400.8 A 206 206 0 1 1 379.6 400.8 Z"/></clipPath>
+    <radialGradient id="glow" cx="240" cy="210" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d4fbea"/>
+      <stop offset="0.5" stop-color="#8eebc9"/>
+      <stop offset="1" stop-color="#3db58f"/>
+    </radialGradient>
+    <radialGradient id="shell" cx="190" cy="140" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f0f2f3"/>
+      <stop offset="1" stop-color="#bfc4c9"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop offset="0" stop-color="#5f9f8c" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#7a8288" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#7a8288" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="256" cy="404.8" rx="193.6" ry="26" fill="url(#shadow)"/>
+  <g clip-path="url(#orb)">
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <g fill="none" stroke="url(#shell)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 632.7 32.8 L 109.9 638.3"/>
+      <path d="M 472.9 -106.8 L 163.6 631.0"/>
+      <path d="M 281.5 -171.8 L 69.9 599.7"/>
+      <path d="M 352.9 635.7 L 350.7 -164.3"/>
+      <path d="M 622.7 396.3 L -99.1 51.4"/>
+      <path d="M 651.4 175.7 L -139.9 293.0"/>
+      <path d="M 677.2 248.6 L -89.4 477.4"/>
+      <path d="M 580.3 -30.6 L -162.7 266.1"/>
+      <path d="M 636.2 96.7 L -62.9 485.5"/>
+      <path d="M 352.4 625.1 L 108.4 -136.8"/>
+    </g>
+    <rect x="0" y="366.8" width="512" height="35.0" fill="url(#shell)"/>
+  </g>
+  <path d="M 132.4 400.8 A 206 206 0 1 1 379.6 400.8 Z" fill="none" stroke="url(#shell)" stroke-width="13"/>
+  <path d="M 132.4 400.8 A 206 206 0 1 1 379.6 400.8 Z" fill="none" stroke="#b3b9bf" stroke-width="1.5"/>
+</svg>

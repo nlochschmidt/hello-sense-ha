@@ -89,6 +89,7 @@ python3 -m venv .venv
 .venv/bin/pip install pytest cryptography protobuf tlslite-ng grpcio-tools pytest-homeassistant-custom-component
 make test                              # unit and integration tests
 make wire                              # regenerate the protobuf code from proto/sense.proto
+make brand                             # render the icons from brand/icon.svg (macOS)
 .venv/bin/python scripts/smoke_test.py # the integration in a real Home Assistant container (Docker)
 ```
 
