@@ -51,7 +51,8 @@ better in Home Assistant. Sleep tracking is out too; presence from the pill is i
 - **Sleep sounds** arrive only through the command long-poll. Without a duration a
   sound plays once, so "until stopped" sends a week. Volume below 2 percent underflows
   into near full volume in the firmware's fade, so it is never sent.
-- **Ring colours** are an enum (green, yellow, red, blue) for lights on and off.
+- **Ring colours** are an enum (green, yellow, red, blue): one shown on a wave in a lit
+  room, one in a dark room. The Sense picks between them with its light sensor.
 
 ## Choices
 

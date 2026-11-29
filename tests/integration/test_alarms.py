@@ -223,7 +223,7 @@ async def test_upgrading_removes_the_old_alarm_slots(hass, tls, hass_storage):
 
 async def test_ring_colours_follow_home_assistant(hass, tls):
     entry = await set_up_sense(hass, tls)
-    await call(hass, "select", "select_option", "select.hello_sense_ring_colour_lights_on", option="red")
-    await call(hass, "select", "select_option", "select.hello_sense_ring_colour_lights_off", option="blue")
+    await call(hass, "select", "select_option", "select.hello_sense_color_on_gesture_in_bright_conditions", option="red")
+    await call(hass, "select", "select_option", "select.hello_sense_color_on_gesture_in_dark_conditions", option="blue")
     reply = await SenseOnTheNetwork(hass, entry).upload_readings(temperature=2297)
     assert (reply.ring_colour_lights_on, reply.ring_colour_lights_off) == (RingColour.RED, RingColour.BLUE)

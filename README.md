@@ -17,7 +17,7 @@ Voice or the Sense 1.5.
 | Per alarm | Its own device: on/off, time, sound, ring duration, repeat (once, every day, weekdays, weekends, or custom weekdays) |
 | Next alarm | When the Sense will ring next, and which alarm |
 | Sleep sounds | A media player with Hello's eleven sleep sounds, volume, and a sleep timer |
-| Ring colour (lights on / lights off) | Green, yellow, red or blue, shown when you wave or the lights go out |
+| Color on gesture in bright / dark conditions | Green, yellow, red or blue, shown when you wave at the Sense; it picks by whether the room is lit |
 | Per Sleep Pill | Moving (it moved in the last minute), last movement, battery |
 
 Pills appear by themselves as discovered devices named "Pill" and the last digits

@@ -13,7 +13,12 @@ _SOUND_IDS = {name: sound for sound, name in ALARM_SOUNDS.items()}
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     hub = entry.runtime_data
-    async_add_entities([RingColourSelect(hub, 0, "lights on"), RingColourSelect(hub, 1, "lights off")])
+    async_add_entities(
+        [
+            RingColourSelect(hub, 0, "lights_on", "Color on gesture in bright conditions"),
+            RingColourSelect(hub, 1, "lights_off", "Color on gesture in dark conditions"),
+        ]
+    )
     for alarm_id in hub.alarm_ids:
         async_add_entities(
             [AlarmSound(hub, alarm_id, "sound", "Sound"), AlarmRepeat(hub, alarm_id, "repeat", "Repeat")],
@@ -49,15 +54,16 @@ class AlarmRepeat(AlarmEntity, SelectEntity):
 
 
 class RingColourSelect(SettingEntity, SelectEntity):
-    """Shown briefly when someone waves at the Sense, or the room lights go out."""
+    """Shown briefly on a wave. The Sense keeps one colour for a lit room
+    and one for a dark room, and picks by its light sensor."""
 
     _attr_icon = "mdi:circle-slice-8"
     _attr_options = list(COLOURS)
 
-    def __init__(self, hub, which: int, lights: str) -> None:
-        super().__init__(hub, f"ring_colour_{lights.replace(' ', '_')}")
+    def __init__(self, hub, which: int, lights: str, name: str) -> None:
+        super().__init__(hub, f"ring_colour_{lights}")
         self.which = which
-        self._attr_name = f"Ring colour {lights}"
+        self._attr_name = name
 
     @property
     def current_option(self) -> str:

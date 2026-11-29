@@ -36,7 +36,7 @@ message AlarmInstruction {
   optional string ringtone_path = 6;
 }
 
-// The colour the light ring shows on a wave or when the room lights go out.
+// The colour the light ring shows on a wave; one for a lit room, one for a dark room.
 enum RingColour {
   GREEN = 1;
   YELLOW = 2;
