@@ -5,9 +5,9 @@ from dataclasses import dataclass
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     LIGHT_LUX,
     PERCENTAGE,
+    UnitOfDensity,
     UnitOfSoundPressure,
     UnitOfTemperature,
 )
@@ -52,7 +52,7 @@ ROOM_SENSORS = (
     RoomSensorDescription(
         key="particulates",
         name="Particulates",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
         suggested_display_precision=0,
         value=lambda r: r.particulates,
     ),
