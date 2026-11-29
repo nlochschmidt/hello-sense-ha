@@ -111,6 +111,8 @@ supervised cut-over.
 - **Design gap for Niklas:** TLS needs the server certificate and key signed by the CA
   installed on the Sense, so setup must ask for those as well as the AES key (Q15 said
   the key only). Setup will ask for all three until decided otherwise.
+  **Decided (2026-11-29):** keep all three; the setup page explains in broad strokes
+  how to get them.
 - Item 3 done: config flow (Sense and pill discovery), hub (edge servers, settings in
   Home Assistant's storage, next-ring timer), and platforms: sensor, binary_sensor,
   event, time, switch, select, number, media_player. Tested end to end by a fake

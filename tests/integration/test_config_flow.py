@@ -1,3 +1,7 @@
+import json
+import string
+from pathlib import Path
+
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 
@@ -13,6 +17,7 @@ from custom_components.hello_sense.const import (
 )
 
 KEY_HEX = "00112233445566778899aabbccddeeff"
+STRINGS = Path(__file__).parents[2] / "custom_components" / DOMAIN / "strings.json"
 
 
 def setup_input(tls, key=KEY_HEX, certificate=None):
@@ -27,6 +32,16 @@ def setup_input(tls, key=KEY_HEX, certificate=None):
 
 async def start(hass):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+
+
+def placeholders_in_description(step_id):
+    description = json.loads(STRINGS.read_text())["config"]["step"][step_id]["description"]
+    return {field for _, field, _, _ in string.Formatter().parse(description) if field}
+
+
+async def test_setup_form_fills_every_placeholder_its_description_uses(hass):
+    flow = await start(hass)
+    assert placeholders_in_description("user") <= set(flow["description_placeholders"] or {})
 
 
 async def test_sets_up_a_sense_from_its_key_and_certificate(hass, tls):

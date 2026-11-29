@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Set up a Hello Sense",
-        "description": "The key and certificate come from taking over the Sense (see the hello-sense project): its AES key, and the server certificate and private key signed by the CA installed on it.",
+        "description": "The Sense only talks to a server it trusts, so it has to be taken over once through its serial port before Home Assistant can serve it. The [hello-sense setup guide]({setup_guide_url}) walks through it:\n\n1. Connect a USB serial adapter to the Sense's micro-USB port and back the Sense up with `make backup`. This also reads its AES key into `aes.key`.\n2. Create your own certificate authority and a server certificate with `make gen-certs`. The certificate is `server.crt`, its private key `server.key`.\n3. Install that certificate authority on the Sense with `make write-ca`.\n\nPaste the contents of `aes.key`, `server.crt` and `server.key` below.",
         "data": {
           "aes_key": "AES key (32 hex characters)",
           "certificate": "Server certificate (PEM)",

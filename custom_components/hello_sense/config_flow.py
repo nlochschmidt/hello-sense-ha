@@ -22,6 +22,7 @@ from .edge.tls import TlsCredentials, credentials_problem
 
 _KEY = re.compile(r"^[0-9a-f]{32}$")
 _PEM = TextSelector(TextSelectorConfig(multiline=True))
+_SETUP_GUIDE_URL = "https://github.com/nlochschmidt/hello-sense/blob/main/sense/SENSE_SETUP.md"
 
 
 def pill_name(pill_id: str) -> str:
@@ -54,7 +55,12 @@ class HelloSenseConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_CLOCK_PORT, default=DEFAULT_CLOCK_PORT): int,
             }
         )
-        return self.async_show_form(step_id="user", data_schema=self.add_suggested_values_to_schema(schema, user_input), errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            errors=errors,
+            description_placeholders={"setup_guide_url": _SETUP_GUIDE_URL},
+        )
 
     async def async_step_pill(self, discovery: dict[str, Any]) -> ConfigFlowResult:
         """A pill the Sense relayed for the first time."""

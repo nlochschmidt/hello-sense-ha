@@ -52,6 +52,9 @@ better in Home Assistant. Sleep tracking is out too; presence from the pill is i
 
 ## Choices
 
+- **Setup asks for the server certificate and its key as well as the AES key,**
+  because TLS cannot work without a certificate the Sense's installed CA vouches for.
+  The setup page outlines how to get all three and links the hello-sense guide.
 - **Two alarm slots, scheduled in Home Assistant.** Each has a time, on/off, sound,
   repeat weekdays and ring duration; the integration sends the Sense whichever rings
   next. Weekdays are seven switches per slot, because Home Assistant has no
@@ -69,7 +72,5 @@ better in Home Assistant. Sleep tracking is out too; presence from the pill is i
 
 ## Open questions
 
-- Setup asks for the server certificate and key as well as the AES key: TLS cannot
-  work without a certificate the Sense's installed CA vouches for.
 - An "in bed" sensor, once real nights of pill data show how still sleep looks.
 - Live gestures and proximity would need custom firmware.
