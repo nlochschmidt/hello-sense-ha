@@ -121,6 +121,15 @@ def test_keeps_one_connection_open_across_requests(sense):
         assert status == 200
 
 
+def test_stopping_closes_the_connection_the_sense_holds_open(sense, edge):
+    # A reload starts a new edge; a connection left open would keep feeding the
+    # stopped one, and the Sense would never reconnect to the new one.
+    post(sense, "/", ClockPacket(origin=1).SerializeToString(), host="time.hello.is")
+    edge.stop()
+    with pytest.raises((http.client.HTTPException, ConnectionError)):
+        post(sense, "/", ClockPacket(origin=2).SerializeToString(), host="time.hello.is")
+
+
 @pytest.mark.parametrize(
     "device, key",
     [pytest.param("FEDCBA9876543210", KEY, id="unknown sense"), pytest.param(SENSE, bytes(16), id="wrong key")],

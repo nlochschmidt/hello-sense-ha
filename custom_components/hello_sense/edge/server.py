@@ -1,6 +1,7 @@
 """The device edge: the HTTP(S) server the Sense talks to in place of Hello's cloud."""
 
 import logging
+import socket
 import threading
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -29,10 +30,32 @@ class _Server(ThreadingMixIn, HTTPServer):
     backend: SenseBackend
     poll_seconds: float
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._open: set[socket.socket] = set()
+        self._open_lock = threading.Lock()
+
     def get_request(self):
         sock, address = super().get_request()
         sock.settimeout(_IDLE_SECONDS)
+        with self._open_lock:
+            self._open.add(sock)
         return sock, address
+
+    def shutdown_request(self, request):
+        with self._open_lock:
+            self._open.discard(request)
+        super().shutdown_request(request)
+
+    def close_connections(self) -> None:
+        """Hang up on every connection still open, so the Sense reconnects."""
+        with self._open_lock:
+            connections = list(self._open)
+        for sock in connections:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
 
     def handle_error(self, request, client_address):
         _LOGGER.debug("Connection from %s dropped", client_address[0], exc_info=True)
@@ -56,6 +79,9 @@ class EdgeServer:
 
     def stop(self) -> None:
         self._server.shutdown()
+        # The Sense holds its connection open across requests; left open, it
+        # would keep talking to this stopped edge instead of its replacement.
+        self._server.close_connections()
         self._server.server_close()
 
 
