@@ -70,10 +70,17 @@ def test_completes_a_handshake_with_the_only_cipher_the_sense_offers(edge):
 def test_serves_requests_inside_the_tls_session(edge):
     connection = sense_like_connection(edge.port)
     body = device_signed(ClockPacket(origin=9).SerializeToString())
-    connection.write(
-        b"POST / HTTP/1.1\r\nHost: time.hello.is\r\nX-Hello-Sense-Id: " + SENSE.encode()
-        + b"\r\nContent-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body
-    )
+    half = len(body) // 2
+    # The Sense sends each piece of a chunked upload in its own TLS record, so
+    # one chunk's bytes can arrive in several records.
+    for piece in (
+        b"POST / HTTP/1.1\r\nHost: time.hello.is\r\nX-Hello-Sense-Id: " + SENSE.encode() + b"\r\nTransfer-Encoding: chunked\r\n\r\n",
+        f"{len(body):x}\r\n".encode(),
+        body[:half],
+        body[half:],
+        b"\r\n0\r\n\r\n",
+    ):
+        connection.write(piece)
     response = connection.read()
     head, payload = response.split(b"\r\n\r\n", 1)
     assert head.startswith(b"HTTP/1.1 200")

@@ -34,6 +34,9 @@ better in Home Assistant. Sleep tracking is out too; presence from the pill is i
   (about 1956).
 - **One write per reply.** The Sense reads a reply with a single `recv()`, and it keeps
   one connection per host alive (HTTP/1.1).
+- **Uploads are chunked.** Every request body comes with `Transfer-Encoding: chunked`
+  and no `Content-Length`, each piece in its own TLS record, so a chunk can span
+  several records.
 - **The Sense only knows the next alarm.** Every reply to an upload carries it; the
   acknowledgement must change with any change, or the Sense keeps the alarm it has.
   A cancel does not clear the Sense's stored acknowledgement, so the acknowledgement

@@ -66,8 +66,7 @@ class _SenseRequest(BaseHTTPRequestHandler):
     server: _Server
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(min(length, _MAX_BODY))
+        body = self._read_body()
         device_id = self.headers.get(_DEVICE_HEADER, "")
         backend = self.server.backend
         now = datetime.now(UTC)
@@ -110,6 +109,33 @@ class _SenseRequest(BaseHTTPRequestHandler):
             # Answer rather than drop the connection the Sense will reuse.
             _LOGGER.exception("Failed to handle %s from %r", self.path, device_id)
             self._reply(HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _read_body(self) -> bytes:
+        # The Sense's firmware sends every upload chunked, without a Content-Length.
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            return self._read_chunked()
+        return self._read_exactly(min(int(self.headers.get("Content-Length") or 0), _MAX_BODY))
+
+    def _read_chunked(self) -> bytes:
+        body = bytearray()
+        while size := int(self.rfile.readline().split(b";", 1)[0], 16):
+            if len(body) + size > _MAX_BODY:
+                raise ValueError(f"body over {_MAX_BODY} bytes")
+            body += self._read_exactly(size)
+            self.rfile.readline()
+        while self.rfile.readline() not in (b"\r\n", b"\n", b""):
+            pass  # trailer fields, which the Sense never sends
+        return bytes(body)
+
+    def _read_exactly(self, size: int) -> bytes:
+        # Over TLS a read returns one record at a time, and the Sense spreads a
+        # chunk over several records.
+        data = bytearray()
+        while len(data) < size:
+            if not (part := self.rfile.read(size - len(data))):
+                raise ConnectionError("connection closed mid-body")
+            data += part
+        return bytes(data)
 
     def _long_poll(self, device_id: str) -> None:
         backend = self.server.backend

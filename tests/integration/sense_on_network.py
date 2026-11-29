@@ -23,7 +23,7 @@ from custom_components.hello_sense.protocol.wire.sense_pb2 import (
     SensorUpload,
     SoundState,
 )
-from tests.protocol.sense_device import device_accepts, device_signed
+from tests.protocol.sense_device import device_accepts, device_signed, in_chunks
 
 KEY_HEX = "00112233445566778899aabbccddeeff"
 KEY = bytes.fromhex(KEY_HEX)
@@ -61,8 +61,8 @@ class SenseOnTheNetwork:
     async def post(self, path, payload, host="sense-in.hello.is"):
         def send():
             connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
-            body = device_signed(payload, key=KEY)
-            connection.request("POST", path, body=body, headers={"Host": host, "X-Hello-Sense-Id": self.device_id})
+            body = in_chunks(device_signed(payload, key=KEY))
+            connection.request("POST", path, body=body, headers={"Host": host, "X-Hello-Sense-Id": self.device_id}, encode_chunked=True)
             response = connection.getresponse()
             result = response.status, response.read()
             connection.close()

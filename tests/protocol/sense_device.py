@@ -25,6 +25,12 @@ def device_signed(payload, key=KEY, padding=b"\x00" * 12):
     return payload + iv + sig
 
 
+def in_chunks(body, size=16):
+    """The pieces the Sense sends a body in. Its firmware sends every upload with
+    Transfer-Encoding: chunked and no Content-Length."""
+    return [body[i : i + size] for i in range(0, len(body), size)]
+
+
 def device_accepts(key, body):
     """The Sense's rule for a response: [iv][signature][payload], signature
     decrypts to SHA1(payload) in its first 20 bytes."""

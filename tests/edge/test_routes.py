@@ -21,7 +21,7 @@ from custom_components.hello_sense.protocol.wire.sense_pb2 import (
     SoundState,
 )
 from tests.edge.memory_backend import MemoryBackend
-from tests.protocol.sense_device import KEY, device_accepts, device_signed
+from tests.protocol.sense_device import KEY, device_accepts, device_signed, in_chunks
 
 SENSE = "0123456789ABCDEF"
 
@@ -47,8 +47,8 @@ def sense(edge):
 
 
 def post(connection, path, payload, host="sense-in.hello.is", device=SENSE, key=KEY):
-    body = device_signed(payload, key=key)
-    connection.request("POST", path, body=body, headers={"Host": host, "X-Hello-Sense-Id": device})
+    body = in_chunks(device_signed(payload, key=key))
+    connection.request("POST", path, body=body, headers={"Host": host, "X-Hello-Sense-Id": device}, encode_chunked=True)
     response = connection.getresponse()
     return response.status, response.read()
 
@@ -104,6 +104,13 @@ def test_hands_a_waiting_command_to_the_long_poll(sense, backend):
 def test_ends_an_idle_long_poll_with_no_content(sense):
     status, _ = post(sense, "/receive", b"", host="messeji.hello.is")
     assert status == 204
+
+
+def test_reads_a_body_sent_with_a_content_length(sense):
+    body = device_signed(ClockPacket(origin=7).SerializeToString())
+    sense.request("POST", "/", body=body, headers={"Host": "time.hello.is", "X-Hello-Sense-Id": SENSE})
+    response = sense.getresponse()
+    assert ClockPacket.FromString(device_accepts(KEY, response.read())[1]).origin == 7
 
 
 def test_keeps_one_connection_open_across_requests(sense):

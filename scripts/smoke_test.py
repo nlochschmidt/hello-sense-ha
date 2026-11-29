@@ -38,7 +38,7 @@ from custom_components.hello_sense.protocol.wire.sense_pb2 import (  # noqa: E40
     SensorUpload,
 )
 from tests.edge.test_tls import credentials  # noqa: E402
-from tests.protocol.sense_device import device_accepts, device_signed  # noqa: E402
+from tests.protocol.sense_device import device_accepts, device_signed, in_chunks  # noqa: E402
 
 IMAGE = "ghcr.io/home-assistant/home-assistant:2026.10.4"
 CONTAINER = "hello-sense-smoke"
@@ -140,7 +140,7 @@ def play_a_sense_session() -> None:
     # Clock sync: plain HTTP, as the Sense does it.
     clock = http.client.HTTPConnection("127.0.0.1", CLOCK_PORT, timeout=15)
     body = device_signed(ClockPacket(origin=1).SerializeToString(), key=KEY)
-    clock.request("POST", "/", body=body, headers={"Host": "time.hello.is", "X-Hello-Sense-Id": SENSE_ID})
+    clock.request("POST", "/", body=in_chunks(body), headers={"Host": "time.hello.is", "X-Hello-Sense-Id": SENSE_ID}, encode_chunked=True)
     response = clock.getresponse()
     assert response.status == 200 and device_accepts(KEY, response.read())[0], "clock sync failed"
 
@@ -154,9 +154,10 @@ def play_a_sense_session() -> None:
 
     def post(path, payload, host="sense-in.hello.is"):
         body = device_signed(payload, key=KEY)
-        tls.write(
-            f"POST {path} HTTP/1.1\r\nHost: {host}\r\nX-Hello-Sense-Id: {SENSE_ID}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
-        )
+        tls.write(f"POST {path} HTTP/1.1\r\nHost: {host}\r\nX-Hello-Sense-Id: {SENSE_ID}\r\nTransfer-Encoding: chunked\r\n\r\n".encode())
+        for chunk in in_chunks(body):
+            tls.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
+        tls.write(b"0\r\n\r\n")
         reply = tls.read()
         assert reply.startswith(b"HTTP/1.1 2"), reply[:40]
 
