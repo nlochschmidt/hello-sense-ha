@@ -4,10 +4,13 @@ import re
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.const import CONF_NAME
+from homeassistant.core import callback
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 
 from .const import (
+    ALARM,
     CONF_AES_KEY,
     CONF_CERTIFICATE,
     CONF_CLOCK_PORT,
@@ -30,7 +33,13 @@ def pill_name(pill_id: str) -> str:
 
 
 class HelloSenseConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    # Version 2: alarms are subentries instead of two fixed slots.
+    VERSION = 2
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        return {} if CONF_PILL_ID in config_entry.data else {ALARM: AlarmFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -75,3 +84,12 @@ class HelloSenseConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             return self.async_create_entry(title=pill_name(self._pill_id), data={CONF_PILL_ID: self._pill_id})
         return self.async_show_form(step_id="confirm_pill", description_placeholders={"name": pill_name(self._pill_id)})
+
+
+class AlarmFlow(ConfigSubentryFlow):
+    """Adding an alarm. Everything but its name is set on the alarm's device."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title=user_input[CONF_NAME], data={})
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({vol.Required(CONF_NAME, default="Alarm"): str}))

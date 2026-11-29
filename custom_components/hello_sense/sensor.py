@@ -130,4 +130,4 @@ class NextAlarm(SettingEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         ring = self.hub.next_ring
-        return {} if ring is None else {"slot": ring.slot + 1}
+        return {} if ring is None else {"alarm": self.hub.alarm_name(ring.alarm)}

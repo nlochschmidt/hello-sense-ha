@@ -1,8 +1,8 @@
 """Smoke test: the integration inside a real Home Assistant container.
 
 Starts Home Assistant in Docker with this repository's integration, completes
-onboarding and the integration's setup through Home Assistant's own API, then
-plays a Sense session against it (clock sync over HTTP, readings over TLS with
+onboarding, the integration's setup and an alarm through Home Assistant's own API,
+then plays a Sense session against it (clock sync over HTTP, readings over TLS with
 the Sense's handshake, a pill, a gesture) and checks the entity states.
 
 Uses high ports and a generated key and certificate; it never talks to a real
@@ -64,7 +64,7 @@ def main() -> None:
     )
     try:
         token = onboard()
-        set_up_integration(token)
+        add_alarm(token, set_up_integration(token))
         play_a_sense_session()
         time.sleep(2)
         check_states(token)
@@ -117,7 +117,7 @@ def onboard() -> str:
     return tokens["access_token"]
 
 
-def set_up_integration(token: str) -> None:
+def set_up_integration(token: str) -> str:
     tls = credentials()
     status, flow = request("POST", "/api/config/config_entries/flow", {"handler": "hello_sense"}, token)
     assert status == 200, flow
@@ -128,6 +128,15 @@ def set_up_integration(token: str) -> None:
         "tls_port": 9443,
         "clock_port": 9080,
     }, token)
+    assert status == 200 and result["type"] == "create_entry", result
+    time.sleep(5)
+    return result["result"]["entry_id"]
+
+
+def add_alarm(token: str, entry_id: str) -> None:
+    status, flow = request("POST", "/api/config/config_entries/subentries/flow", {"handler": [entry_id, "alarm"]}, token)
+    assert status == 200, flow
+    status, result = request("POST", f"/api/config/config_entries/subentries/flow/{flow['flow_id']}", {"name": "Wake"}, token)
     assert status == 200 and result["type"] == "create_entry", result
     time.sleep(5)
 
@@ -178,7 +187,7 @@ def check_states(token: str) -> None:
     assert status == 200 and gesture["attributes"]["event_type"] == "wave", gesture
     flows = asyncio.run(flows_in_progress(token))
     assert any(f["context"].get("unique_id") == PILL_ID for f in flows), flows
-    for entity in ("time.hello_sense_alarm_1_time", "media_player.hello_sense_sleep_sounds", "sensor.hello_sense_next_alarm"):
+    for entity in ("time.wake_time", "select.wake_repeat", "media_player.hello_sense_sleep_sounds", "sensor.hello_sense_next_alarm"):
         status, state = request("GET", f"/api/states/{entity}", token=token)
         assert status == 200, entity
     print("temperature", temperature["state"], "| gesture", gesture["attributes"]["event_type"], "| pill offered")

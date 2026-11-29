@@ -18,3 +18,6 @@ DEFAULT_CLOCK_PORT = 9080
 
 # A pill the Sense relays that is not set up yet.
 SOURCE_PILL = "pill"
+
+# The subentry type of an alarm.
+ALARM = "alarm"

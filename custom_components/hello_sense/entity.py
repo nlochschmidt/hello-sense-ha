@@ -1,4 +1,4 @@
-"""Shared base for the Sense's entities."""
+"""Shared base for the Sense's entities and its alarms' entities."""
 
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -7,24 +7,25 @@ from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN
 from .hub import SenseHub
+from .settings import AlarmSettings
 
 
-class SenseEntity(Entity):
+class HubEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, hub: SenseHub, key: str) -> None:
+    def __init__(self, hub: SenseHub) -> None:
         self.hub = hub
+
+
+class SenseEntity(HubEntity):
+    def __init__(self, hub: SenseHub, key: str) -> None:
+        super().__init__(hub)
         self._attr_unique_id = f"{hub.entry.entry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, hub.entry.entry_id)},
-            name="Hello Sense",
-            manufacturer="Hello",
-            model="Sense",
-        )
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, hub.entry.entry_id)})
 
 
-class SettingEntity(SenseEntity):
+class FollowsSettings(HubEntity):
     """An entity showing (and usually changing) something the user configures."""
 
     async def async_added_to_hass(self) -> None:
@@ -35,14 +36,26 @@ class SettingEntity(SenseEntity):
         self.async_write_ha_state()
 
 
-class SlotEntity(SettingEntity):
-    """Part of one of the alarm slots, numbered from 1 for people."""
+class SettingEntity(SenseEntity, FollowsSettings):
+    pass
 
-    def __init__(self, hub: SenseHub, slot: int, key: str, name: str) -> None:
-        super().__init__(hub, f"alarm_{slot + 1}_{key}" if key else f"alarm_{slot + 1}")
-        self.slot = slot
-        self._attr_name = f"Alarm {slot + 1} {name}".strip()
+
+class AlarmEntity(FollowsSettings):
+    """Part of one alarm, on the alarm's own device. Without a key it is the alarm's on/off."""
+
+    def __init__(self, hub: SenseHub, alarm_id: str, key: str | None = None, name: str | None = None) -> None:
+        super().__init__(hub)
+        self.alarm_id = alarm_id
+        self._attr_unique_id = f"{alarm_id}_{key}" if key else alarm_id
+        self._attr_name = name
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, alarm_id)},
+            name=hub.alarm_name(alarm_id),
+            manufacturer="Hello",
+            model="Alarm",
+            via_device_id=hub.sense_device_id,
+        )
 
     @property
-    def slot_settings(self):
-        return self.hub.settings.slots[self.slot]
+    def alarm(self) -> AlarmSettings:
+        return self.hub.settings.alarms[self.alarm_id]

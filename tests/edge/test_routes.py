@@ -64,7 +64,7 @@ def test_answers_clock_requests_on_the_time_host(sense):
 
 
 def test_takes_readings_and_replies_with_the_next_alarm(sense, backend):
-    backend.ring = Ring(at=datetime.now(UTC) + timedelta(hours=1), slot=0, sound=9, ring_seconds=120)
+    backend.ring = Ring(at=datetime.now(UTC) + timedelta(hours=1), alarm="wake", sound=9, ring_seconds=120)
     upload = SensorUpload(device_id=SENSE, firmware_version=4513, samples=[RoomSample(unix_time=now_minus(20), temperature=2297)])
     status, body = post(sense, "/in/sense/batch", upload.SerializeToString())
     accepted, payload = device_accepts(KEY, body)

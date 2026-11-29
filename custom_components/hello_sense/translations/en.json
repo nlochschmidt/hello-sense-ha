@@ -26,5 +26,22 @@
     "abort": {
       "already_configured": "Already set up."
     }
+  },
+  "config_subentries": {
+    "alarm": {
+      "entry_type": "Alarm",
+      "initiate_flow": {
+        "user": "Add alarm"
+      },
+      "step": {
+        "user": {
+          "title": "Add an alarm",
+          "description": "Set its time, sound and repeat days on the alarm's device once it is added.",
+          "data": {
+            "name": "Name"
+          }
+        }
+      }
+    }
   }
 }

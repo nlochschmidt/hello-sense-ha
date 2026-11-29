@@ -58,10 +58,15 @@ better in Home Assistant. Sleep tracking is out too; presence from the pill is i
 - **Setup asks for the server certificate and its key as well as the AES key,**
   because TLS cannot work without a certificate the Sense's installed CA vouches for.
   The setup page outlines how to get all three and links the hello-sense guide.
-- **Two alarm slots, scheduled in Home Assistant.** Each has a time, on/off, sound,
-  repeat weekdays and ring duration; the integration sends the Sense whichever rings
-  next. Weekdays are seven switches per slot, because Home Assistant has no
-  multi-select entity. A slot without weekdays rings once and switches itself off.
+- **Alarms are subentries, scheduled in Home Assistant.** The Sense holds no alarm
+  slots, only the next ring, so any number of alarms can be added, each with its own
+  device connected via the Sense. Each has on/off, time, sound, ring duration and
+  repeat weekdays; the integration sends the Sense whichever rings next. Home
+  Assistant has no multi-select entity, so the weekdays are seven switches, with a
+  *Repeat* select for the usual patterns (once, every day, weekdays, weekends) on
+  top. An alarm without weekdays rings once and switches itself off. Its settings
+  live in the integration's storage, not in the subentry, so changing a time never
+  reloads the integration.
 - **Ring colours are Home Assistant's to set**; there is no built-in room-condition
   logic, since an automation can recreate it from the room sensors.
 - **Pills are confirmed, not added silently,** so a neighbour's pill never appears.

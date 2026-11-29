@@ -30,11 +30,12 @@ KEY = bytes.fromhex(KEY_HEX)
 SENSE_ID = "0123456789ABCDEF"
 
 
-async def set_up_sense(hass, tls):
-    entry = MockConfigEntry(
+def sense_entry(tls, version=2):
+    return MockConfigEntry(
         domain=DOMAIN,
         title="Hello Sense",
         unique_id=KEY_HEX,
+        version=version,
         data={
             CONF_AES_KEY: KEY_HEX,
             CONF_CERTIFICATE: tls.certificate_pem,
@@ -43,6 +44,10 @@ async def set_up_sense(hass, tls):
             CONF_CLOCK_PORT: 0,
         },
     )
+
+
+async def set_up_sense(hass, tls):
+    entry = sense_entry(tls)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -55,8 +60,13 @@ class SenseOnTheNetwork:
 
     def __init__(self, hass, entry, device_id=SENSE_ID):
         self.hass = hass
-        self.port = entry.runtime_data.clock_port
+        self.entry = entry
         self.device_id = device_id
+
+    @property
+    def port(self):
+        # Adding or removing an alarm reloads the integration, which binds a new port.
+        return self.entry.runtime_data.clock_port
 
     async def post(self, path, payload, host="sense-in.hello.is"):
         def send():

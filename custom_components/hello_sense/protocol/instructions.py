@@ -15,7 +15,7 @@ def device_instructions(
 ) -> bytes:
     """Build the reply payload (unsigned).
 
-    `revision` must change whenever the alarm slots change, so a slot switched
+    `revision` must change whenever the alarms change, so an alarm switched
     off and back on reaches the Sense again; `colours` are the ring colours for
     lights on and lights off.
     """

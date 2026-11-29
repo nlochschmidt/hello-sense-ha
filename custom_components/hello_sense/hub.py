@@ -12,22 +12,27 @@ from datetime import datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_AES_KEY, CONF_CERTIFICATE, CONF_CLOCK_PORT, CONF_DEVICE_ID, CONF_PRIVATE_KEY, CONF_TLS_PORT
+from .const import ALARM, CONF_AES_KEY, CONF_CERTIFICATE, CONF_CLOCK_PORT, CONF_DEVICE_ID, CONF_PRIVATE_KEY, CONF_TLS_PORT, DOMAIN
 from .edge.server import EdgeServer
 from .protocol.commands import play_sleep_sound, stop_sleep_sound
 from .edge.tls import TlsCredentials, tls_edge_server
 from .pills import pill_tracker
-from .protocol.alarm import AlarmSlot, Ring, next_ring
+from .protocol.alarm import Alarm, Ring, next_ring
 from .protocol.readings import RoomReading
 from .protocol.uploads import DeviceEvent, PillReport, SensorReport, SoundReport
 from .settings import COLOURS, Settings
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def alarm_ids(entry: ConfigEntry) -> list[str]:
+    return [subentry_id for subentry_id, subentry in entry.subentries.items() if subentry.subentry_type == ALARM]
 
 
 class SenseHub:
@@ -45,13 +50,24 @@ class SenseHub:
         self.next_ring: Ring | None = None
         self._ring_timer: Callable[[], None] | None = None
         # Read by the edge's threads; replaced whole, never mutated.
-        self._alarm_view: tuple[tuple[AlarmSlot, ...], int, tuple[int, int]] = ((), 0, (1, 1))
+        self._alarm_view: tuple[dict[str, Alarm], int, tuple[int, int]] = ({}, 0, (1, 1))
+        self.alarm_ids = alarm_ids(entry)
+        self.sense_device_id: str | None = None
 
     # -- lifecycle ---------------------------------------------------------
 
     async def async_start(self) -> None:
+        # Alarm devices are connected via the Sense's device, so it must exist first.
+        self.sense_device_id = dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(DOMAIN, self.entry.entry_id)},
+            name="Hello Sense",
+            manufacturer="Hello",
+            model="Sense",
+        ).id
         if stored := await self._store.async_load():
             self.settings = Settings.from_dict(stored)
+        self.settings = self.settings.for_alarms(self.alarm_ids)
         self._settings_changed()
         await self.hass.async_add_executor_job(self._start_servers)
 
@@ -62,8 +78,8 @@ class SenseHub:
 
     # -- settings, on the event loop ------------------------------------------
 
-    async def async_update_slot(self, index: int, **changes) -> None:
-        self.settings.slots[index] = replace(self.settings.slots[index], **changes)
+    async def async_update_alarm(self, alarm_id: str, **changes) -> None:
+        self.settings.alarms[alarm_id] = replace(self.settings.alarms[alarm_id], **changes)
         self.settings.revision += 1
         await self._async_save()
 
@@ -79,7 +95,7 @@ class SenseHub:
     def _settings_changed(self) -> None:
         settings = self.settings
         lights_on, lights_off = (COLOURS[name] for name in settings.colours)
-        self._alarm_view = (tuple(slot.as_alarm_slot() for slot in settings.slots), settings.revision, (lights_on, lights_off))
+        self._alarm_view = ({alarm_id: alarm.as_alarm() for alarm_id, alarm in settings.alarms.items()}, settings.revision, (lights_on, lights_off))
         self.next_ring = next_ring(self._alarm_view[0], dt_util.utcnow(), dt_util.get_default_time_zone())
         if self._ring_timer:
             self._ring_timer()
@@ -92,8 +108,8 @@ class SenseHub:
     def _rang(self, _now) -> None:
         self._ring_timer = None
         ring = self.next_ring
-        if ring and not self.settings.slots[ring.slot].weekdays:
-            self.hass.async_create_task(self.async_update_slot(ring.slot, enabled=False))
+        if ring and not self.settings.alarms[ring.alarm].weekdays:
+            self.hass.async_create_task(self.async_update_alarm(ring.alarm, enabled=False))
         else:
             self._settings_changed()
 
@@ -118,6 +134,9 @@ class SenseHub:
     @property
     def clock_port(self) -> int:
         return self._servers[1].port
+
+    def alarm_name(self, alarm_id: str) -> str:
+        return self.entry.subentries[alarm_id].title
 
     def signal(self, topic: str) -> str:
         return f"hello_sense_{self.entry.entry_id}_{topic}"
@@ -167,8 +186,8 @@ class SenseHub:
         self._on_loop(self._apply_events, device_id, events)
 
     def instructions_for(self, device_id: str, now: datetime) -> tuple[Ring | None, int, tuple[int, int]]:
-        slots, revision, colours = self._alarm_view
-        return next_ring(slots, now, dt_util.get_default_time_zone()), revision, colours
+        alarms, revision, colours = self._alarm_view
+        return next_ring(alarms, now, dt_util.get_default_time_zone()), revision, colours
 
     def next_command(self, device_id: str, timeout: float) -> bytes | None:
         try:

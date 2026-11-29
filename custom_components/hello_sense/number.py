@@ -1,22 +1,21 @@
-"""How long each alarm slot rings."""
+"""How long each alarm rings, and the sleep timer."""
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .entity import SettingEntity, SlotEntity
-from .settings import ALARM_SLOTS
+from .entity import AlarmEntity, SettingEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     hub = entry.runtime_data
-    async_add_entities(
-        [*(SlotRingDuration(hub, slot, "ring_duration", "ring duration") for slot in range(ALARM_SLOTS)), SleepTimer(hub, "sleep_timer")]
-    )
+    async_add_entities([SleepTimer(hub, "sleep_timer")])
+    for alarm_id in hub.alarm_ids:
+        async_add_entities([AlarmRingDuration(hub, alarm_id, "ring_duration", "Ring duration")], config_subentry_id=alarm_id)
 
 
-class SlotRingDuration(SlotEntity, NumberEntity):
+class AlarmRingDuration(AlarmEntity, NumberEntity):
     _attr_icon = "mdi:timer-outline"
     _attr_mode = NumberMode.BOX
     _attr_native_min_value = 1
@@ -26,10 +25,10 @@ class SlotRingDuration(SlotEntity, NumberEntity):
 
     @property
     def native_value(self) -> int:
-        return self.slot_settings.ring_minutes
+        return self.alarm.ring_minutes
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.hub.async_update_slot(self.slot, ring_minutes=int(value))
+        await self.hub.async_update_alarm(self.alarm_id, ring_minutes=int(value))
 
 
 class SleepTimer(SettingEntity, NumberEntity):

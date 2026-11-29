@@ -5,7 +5,7 @@ from custom_components.hello_sense.protocol.instructions import device_instructi
 from custom_components.hello_sense.protocol.wire.sense_pb2 import AudioCapture, DeviceInstructions, RingColour
 
 NOW = datetime(2026, 11, 26, 6, 58, 20, 400_000, tzinfo=UTC)
-RING = Ring(at=datetime(2026, 11, 26, 7, 0, tzinfo=UTC), slot=0, sound=9, ring_seconds=300)
+RING = Ring(at=datetime(2026, 11, 26, 7, 0, tzinfo=UTC), alarm="wake", sound=9, ring_seconds=300)
 
 
 def instructions(ring=RING, revision=1, colours=(RingColour.GREEN, RingColour.YELLOW)):
@@ -22,7 +22,7 @@ def test_sends_the_next_alarm_as_a_countdown():
 
 
 def test_rings_at_once_when_the_alarm_is_already_due():
-    late = Ring(at=NOW - timedelta(seconds=3), slot=0, sound=9, ring_seconds=120)
+    late = Ring(at=NOW - timedelta(seconds=3), alarm="wake", sound=9, ring_seconds=120)
     assert instructions(ring=late).alarm.ring_offset_seconds == 1
 
 
@@ -32,9 +32,9 @@ def test_acknowledgement_changes_with_every_alarm_change():
     variants = [
         instructions(),
         instructions(revision=2),
-        instructions(ring=Ring(at=RING.at, slot=0, sound=10, ring_seconds=300)),
-        instructions(ring=Ring(at=RING.at, slot=0, sound=9, ring_seconds=600)),
-        instructions(ring=Ring(at=RING.at + timedelta(days=1), slot=0, sound=9, ring_seconds=300)),
+        instructions(ring=Ring(at=RING.at, alarm="wake", sound=10, ring_seconds=300)),
+        instructions(ring=Ring(at=RING.at, alarm="wake", sound=9, ring_seconds=600)),
+        instructions(ring=Ring(at=RING.at + timedelta(days=1), alarm="wake", sound=9, ring_seconds=300)),
     ]
     acks = [v.alarm_ack for v in variants]
     assert len(set(acks)) == len(acks)

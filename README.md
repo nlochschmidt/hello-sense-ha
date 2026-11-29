@@ -14,8 +14,8 @@ Voice or the Sense 1.5.
 | Temperature, humidity, illuminance, particulates, sound level | The room, once a minute, converted the way Hello did |
 | Gesture event | `wave` or `hold` at the Sense, about five seconds later |
 | Alarm event | `ringing`, `dismissed` (by a gesture), `finished` (rang until its time was up) |
-| Alarm 1 and 2 | On/off, time, sound, repeat weekdays (none means once), ring duration |
-| Next alarm | When the Sense will ring next, and which slot |
+| Per alarm | Its own device: on/off, time, sound, ring duration, repeat (once, every day, weekdays, weekends, or custom weekdays) |
+| Next alarm | When the Sense will ring next, and which alarm |
 | Sleep sounds | A media player with Hello's eleven sleep sounds, volume, and a sleep timer |
 | Ring colour (lights on / lights off) | Green, yellow, red or blue, shown when you wave or the lights go out |
 | Per Sleep Pill | Moving (it moved in the last minute), last movement, battery |
@@ -66,7 +66,8 @@ This repository is both a HACS integration and a Home Assistant add-on repositor
 
 Then add the integration (Settings → Devices & services → Add integration → Hello
 Sense) and enter the AES key, the server certificate, its private key, and the two
-ports.
+ports. Add alarms from the integration's page with *Add alarm*, then set each one on
+its device.
 
 ## Good to know
 
