@@ -63,7 +63,7 @@ class Splitter:
         self.other = other
         self._server: asyncio.Server | None = None
 
-    async def start(self, host: str, port: int) -> int:
+    async def start(self, host: str | None, port: int) -> int:
         self._server = await asyncio.start_server(self._connection, host, port)
         return self._server.sockets[0].getsockname()[1]
 
@@ -129,7 +129,8 @@ async def _main(options_path: str) -> None:
         sense=(options["sense_host"], options["sense_port"]),
         other=(options["proxy_host"], options["proxy_port"]),
     )
-    port = await splitter.start("0.0.0.0", options["listen_port"])
+    # Every address, IPv6 included: browsers reach the host by a name that may resolve to IPv6 first.
+    port = await splitter.start(None, options["listen_port"])
     _LOGGER.info("Splitting port %s: the Sense to %s:%s, everything else to %s:%s", port, *splitter.sense, *splitter.other)
     await asyncio.Event().wait()
 

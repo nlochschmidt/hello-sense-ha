@@ -17,3 +17,14 @@ connection goes to your reverse proxy, byte for byte.
 
 If it stops, nothing answers on 443 until it is running again or your proxy is
 moved back to 443.
+
+## Known limitations
+
+Your reverse proxy sees every connection as coming from this add-on, not from
+the visitor. If the proxy is in front of Home Assistant, Home Assistant then
+treats every visitor as being on your local network: users limited to local
+logins can log in from anywhere, and an IP ban would lock everyone out.
+
+If your router can redirect traffic by its source address (destination NAT),
+redirect only the Sense's connections to the integration's ports instead and
+leave port 443 to your proxy; see the integration's README.

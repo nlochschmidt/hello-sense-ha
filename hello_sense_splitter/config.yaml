@@ -1,5 +1,5 @@
 name: Hello Sense splitter
-version: "0.1.0"
+version: "0.1.1"
 slug: hello_sense_splitter
 description: Shares port 443 between the Hello Sense and your reverse proxy.
 url: https://github.com/nlochschmidt/hello-sense-ha
